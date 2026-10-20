@@ -1,10 +1,33 @@
 version: 2
+
+# Reduce routine PR/email churn without disabling vulnerability alerts or security updates.
+# Security update PRs use GitHub's separate limit and are not delayed by this schedule.
 updates:
-  - package-ecosystem: cargo
+  - package-ecosystem: "cargo"
     directory: "/"
     schedule:
-      interval: weekly
-  - package-ecosystem: github-actions
+      interval: "monthly"
+    open-pull-requests-limit: 2
+    rebase-strategy: "disabled"
+    groups:
+      routine-minor-patch:
+        applies-to: "version-updates"
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+  - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: weekly
+      interval: "monthly"
+    open-pull-requests-limit: 2
+    rebase-strategy: "disabled"
+    groups:
+      routine-minor-patch:
+        applies-to: "version-updates"
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
