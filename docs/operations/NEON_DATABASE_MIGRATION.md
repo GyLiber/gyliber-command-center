@@ -53,7 +53,7 @@ Sessions are not migrated. The maintainer must sign in again after the database 
 ## Deployment runbook
 
 1. Connect the Neon integration and create a separate free Command Center project/database in Frankfurt if available.
-2. Copy its direct connection URL. Retain the password privately. Use a PostgreSQL URL with TLS; remove `channel_binding=require` if present (the runtime normalizes this option), and do not weaken production hostname verification.
+2. Copy its direct connection URL. Retain the password privately. Use the unmodified PostgreSQL URL with TLS (`sslmode=require`); the runtime removes SQLx's unsupported `channel_binding` query option and enforces hostname verification for production Neon connections.
 3. Set Render service secret `DATABASE_URL` to that URL. Do not replace other service variables.
 4. Run the exact-head GitHub CI and Security checks, merge the reviewed patch, then explicitly trigger Render deployment; Render auto-deploy is disabled.
 5. Verify Render reports the new deployment live, startup logs show successful PostgreSQL connection and all three schema initializations, and `/api/health` reports version/status.
