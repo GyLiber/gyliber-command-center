@@ -1,5 +1,16 @@
 # Development continuity: Luna to Sol
 
+## Current incident checkpoint — 2026-11-12: production database suspended
+
+The current production site `https://gyliber-command-center-1bym.onrender.com` fails during startup because its Render free PostgreSQL 18 instance `dpg-dauc350u01pc73elguf0-a` is suspended after expiry (`2026-10-30T08:00:20Z`). Render logs at `2026-11-12T15:50Z` report the PostgreSQL session store cannot connect because the old hostname no longer resolves. The service deployment record remains `live`, but the application process exits. Do not diagnose this as a source-code regression.
+
+The owner requested migration to Neon. The existing Neon project `gyliber-mobile-systems-lab` belongs to another application and must not be reused. A dedicated free Command Center Neon project (prefer Frankfurt / `eu-central-1`) is required. Neon integration was suggested but is not yet connected. Repository branch `fix/neon-postgres-runtime-2026-11-12` adds SQLx 0.9 Rustls/native-root support, production `VerifyFull` TLS, normalization of Neon's unsupported `channel_binding` query parameter, and a manual `DATABASE_URL` Blueprint secret declaration. CI and Security must pass before merge. Render auto-deploy remains off; deployment must be explicitly triggered after the secret is set.
+
+Gyile previously reported both the workflow backup JSON and newest separate deletion-ledger JSON were saved privately. After new database migrations run, restore both through the authenticated Resolution Control recovery interface into the empty new workspace. Do not commit/upload those files, perform direct SQL inserts, reuse another app's database, reset production, or delete the suspended Render database. Reauthenticate (sessions are not portable), verify 16 commitments and the internal target distinction, and only then prepare v0.4.1. Keep development on the v0.4.x patch line; no new features or paid resources.
+
+See [Neon migration runbook](../operations/NEON_DATABASE_MIGRATION.md) and [Next Development Steps](../operations/NEXT_DEVELOPMENT_STEPS.md#current-incident--2026-11-12-restore-service-on-neon).
+
+
 **Date:** 2026-10-01
 **Client/maintainer:** Gyile / GyLiber
 **Continuing AI engineering collaborator:** Sol
