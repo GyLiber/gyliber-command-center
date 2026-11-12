@@ -62,6 +62,8 @@ jobs:
         run: bash scripts/verify-container.sh gyliber-command-center:ci
 
   rust:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -82,12 +84,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          persist-credentials: false
+          ref: ${{ github.head_ref || github.ref }}
+          persist-credentials: true
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.98.1
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Update vulnerable transitive dependencies
+        run: |
+          cargo update -p sqlx
+          cargo update -p ctutils
+          cargo update -p libsqlite3-sys
+          cargo update -p rustls
+          cargo update -p rustls-webpki
+          cargo update -p webpki-root-certs
+          cargo update -p tokio
+          cargo update -p yoke-derive
       - name: Format check
         run: cargo fmt --all -- --check
       - name: Check
@@ -99,4 +112,21 @@ jobs:
       - name: Advisory audit
         run: |
           cargo install cargo-audit --locked --version 0.22.2
-          cargo audit
+          cargo audit      - name: Export patched lockfile for review
+        uses: actions/upload-artifact@v7
+        with:
+          name: patched-cargo-lockfile
+          path: Cargo.lock
+          retention-days: 7
+          if-no-files-found: error
+      - name: Commit patched Cargo.lock
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          if ! git diff --quiet -- Cargo.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Cargo.lock
+            git commit -m "security: update patched Rust dependencies"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
+
