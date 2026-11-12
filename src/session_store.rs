@@ -2,7 +2,7 @@ use std::{str::FromStr, time::Duration as StdDuration};
 
 use anyhow::{Context, Result};
 use async_trait::async_trait;
-use sqlx::{PgPool, Row, postgres::{PgConnectOptions, PgPoolOptions, PgSslMode}};
+use sqlx::{postgres::{PgConnectOptions, PgPoolOptions, PgSslMode}, PgPool, Row};
 use time::OffsetDateTime;
 use tower_sessions::{
     MemoryStore, SessionStore,
@@ -49,7 +49,10 @@ fn database_connect_options(database_url: &str, production: bool) -> Result<PgCo
 
     let options = PgConnectOptions::from_str(url.as_str())
         .context("DATABASE_URL contains unsupported PostgreSQL connection options")?;
-    Ok(if production {
+    let is_neon = url
+        .host_str()
+        .is_some_and(|host| host.ends_with(".neon.tech"));
+    Ok(if production && is_neon {
         options.ssl_mode(PgSslMode::VerifyFull)
     } else {
         options
@@ -258,7 +261,7 @@ impl SessionStore for SessionStoreBackend {
 
 #[cfg(test)]
 mod tests {
-    use super::{PostgresSessionStore, SessionStoreBackend};
+    use super::{database_connect_options, PostgresSessionStore, SessionStoreBackend};
     use std::{env, sync::Arc};
 
     use time::Duration;
@@ -301,7 +304,7 @@ mod tests {
 
     #[test]
     fn neon_connection_options_accept_default_channel_binding_parameter() {
-        let options = super::database_connect_options(
+        let options = database_connect_options(
             "postgresql://user:password@example.neon.tech/app?sslmode=require&channel_binding=require",
             true,
         )
