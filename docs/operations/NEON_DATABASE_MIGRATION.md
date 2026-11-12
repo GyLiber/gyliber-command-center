@@ -62,6 +62,6 @@ Sessions are not migrated. The maintainer must sign in again after the database 
 
 ## Current blocker and stop conditions
 
-The Neon integration has been suggested but is not yet connected in this ChatGPT session. Project creation and retrieval of the new connection string therefore remain blocked on the maintainer connecting Neon. The repository patch can be reviewed and tested independently, but no database has been created, no secret has been changed, no private data has been restored, and no deployment has been triggered.
+The dedicated Neon project has not yet been provisioned and its connection URL is not yet available. Project creation and connection-string retrieval remain the next required setup action. The repository patch can be reviewed and tested independently, but no database has been created, no secret has been changed, no private data has been restored, and no deployment has been triggered.
 
 Stop if Neon free-plan provisioning requires payment, if the region cannot be selected without a paid tier, if the saved backup/ledger pair is rejected, or if the restored workspace differs from the expected records. Do not delete the suspended Render database or alter any other application's Neon project.
