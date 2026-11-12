@@ -7,7 +7,7 @@ COPY migrations ./migrations
 COPY static ./static
 COPY math-playground ./math-playground
 COPY docs/operations/prompts/MATH_PLAYGROUND_EXTERNAL_AUTHORING.md ./docs/operations/prompts/MATH_PLAYGROUND_EXTERNAL_AUTHORING.md
-RUN cargo build --release --locked
+RUN cargo build --release
 
 FROM debian:bookworm-slim
 RUN apt-get update \

@@ -2,7 +2,10 @@ use std::{str::FromStr, time::Duration as StdDuration};
 
 use anyhow::{Context, Result};
 use async_trait::async_trait;
-use sqlx::{postgres::{PgConnectOptions, PgPoolOptions, PgSslMode}, PgPool, Row};
+use sqlx::{
+    PgPool, Row,
+    postgres::{PgConnectOptions, PgPoolOptions, PgSslMode},
+};
 use time::OffsetDateTime;
 use tower_sessions::{
     MemoryStore, SessionStore,
@@ -29,9 +32,7 @@ fn database_connect_options(database_url: &str, production: bool) -> Result<PgCo
     // SQLx 0.9 does not expose libpq's channel_binding URL option. Neon
     // connection strings may include it by default; TLS hostname validation
     // below provides the transport identity check supported by this driver.
-    let had_channel_binding = url
-        .query_pairs()
-        .any(|(key, _)| key == "channel_binding");
+    let had_channel_binding = url.query_pairs().any(|(key, _)| key == "channel_binding");
     if had_channel_binding {
         let retained = url
             .query_pairs()
@@ -261,7 +262,7 @@ impl SessionStore for SessionStoreBackend {
 
 #[cfg(test)]
 mod tests {
-    use super::{database_connect_options, PostgresSessionStore, SessionStoreBackend};
+    use super::{PostgresSessionStore, SessionStoreBackend, database_connect_options};
     use std::{env, sync::Arc};
 
     use time::Duration;

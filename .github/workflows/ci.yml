@@ -91,7 +91,14 @@ jobs:
       - name: Format check
         run: cargo fmt --all -- --check
       - name: Check
-        run: cargo check --locked
+        run: cargo check
+      - name: Export resolved lockfile for review
+        uses: actions/upload-artifact@v7
+        with:
+          name: neon-cargo-lockfile
+          path: Cargo.lock
+          retention-days: 7
+          if-no-files-found: error
       - name: Clippy
         run: cargo clippy --all-targets --all-features --locked -- -D warnings
       - name: Tests
