@@ -5,14 +5,14 @@
 The live Render service is failing during startup because the previous free PostgreSQL instance `dpg-dauc350u01pc73elguf0-a` is suspended after expiry (`2026-10-30T08:00:20Z`). Render application logs on 2026-11-12 show DNS resolution failure for the old database host and `unable to connect to PostgreSQL session store`. The web-service deploy record being `live` does not mean the app process is healthy.
 
 **Immediate plan:**
-1. Connect Neon and create a separate **free** Command Center database (prefer Frankfurt / `eu-central-1` if available). Never reuse `gyliber-mobile-systems-lab`.
-2. Review and merge the repository's SQLx TLS/Neon compatibility patch after exact-head CI and Security pass.
-3. Set only Render's `DATABASE_URL` secret to the new Neon direct connection URL; preserve every other secret. No credentials in GitHub.
-4. Explicitly deploy because Render auto-deploy is disabled; verify startup migrations and health.
-5. Reauthenticate and restore the owner's saved workflow backup **plus** newest separate deletion ledger through the existing protected Resolution Control UI. Verify 16 commitments and the internal-target label. No direct SQL restore or test reset.
+1. The dedicated Neon Free PostgreSQL 18 project is provisioned in Frankfurt. Keep `gyliber-mobile-systems-lab` untouched.
+2. Finish exact-head CI and Security checks for PR #65, verify the generated Cargo.lock, and merge the SQLx TLS/Neon compatibility patch.
+3. Replace only Render's `DATABASE_URL` secret with the direct endpoint URL `ep-polished-firefly-b9j1mq8g.c-7.eu-central-1.aws.neon.tech`. The previous value used a disabled `-pooler` host and caused DNS failures. Preserve all other secrets; never commit credentials.
+4. Confirm Render deploys the merged source (auto-deploy is disabled); if the environment change does not trigger deployment, explicitly trigger it. Verify startup migrations and health.
+5. Test live login initiation and persistent session creation, then confirm protected Resolution Control routes. The maintainer must complete GitHub sign-in and restore the saved workflow backup **plus** the newest separate deletion ledger through the protected UI. Verify the 16 commitments and internal-target label. No direct SQL restore or test reset.
 6. Only after owner acceptance, publish **v0.4.1** as a maintenance patch.
 
-See [Neon database migration and recovery runbook](NEON_DATABASE_MIGRATION.md). The dedicated Neon project, connection URL, Render secret update, restoration and deployment are not yet complete. Keep the current release line at v0.4.x; do not start Mathematical Experiment Bench or another feature. No paid resources are authorized.
+See [Neon database migration and recovery runbook](NEON_DATABASE_MIGRATION.md). The project and database are provisioned; Render's direct-host secret update, corrected deployment, owner sign-in, and private restore remain outstanding. Keep the current release line at v0.4.x; do not start Mathematical Experiment Bench or another feature. No paid resources are authorized.
 
 
 **Document status:** Active roadmap  

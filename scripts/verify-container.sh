@@ -35,6 +35,7 @@ session_key="$(openssl rand -hex 64)"
 database_password="$(openssl rand -hex 32)"
 cat > "$work_dir/application.env" <<EOF
 APP_ENV=production
+RESOLUTION_CONTROL_ENABLED=true
 COOKIE_SECURE=true
 SESSION_MASTER_KEY=$session_key
 GITHUB_CLIENT_ID=container-smoke-test
@@ -109,10 +110,11 @@ wait_for_health
 expect_status / 200
 expect_status /static/app.css 200
 expect_status /command 303
+expect_status /command/resolution-control 303
 expect_status /command/math-playground 303
 expect_status /static/math-playground.mjs 200
 [[ "$(query_database "SELECT to_regclass('public.gyliber_math_exhibits') IS NOT NULL")" == t ]]
-for route in /api/state /api/modules /api/repository /api/resources /api/math-playground /api/math-playground/demos/giant-pi/engine.mjs /api/math-playground/curated /api/math-playground/authoring-template /api/math-playground/curated/metric-couriers/0.1.0/engine.mjs; do
+for route in /api/state /api/modules /api/repository /api/resources /api/resolution-control /api/resolution-control/recovery-metadata /api/math-playground /api/math-playground/demos/giant-pi/engine.mjs /api/math-playground/curated /api/math-playground/authoring-template /api/math-playground/curated/metric-couriers/0.1.0/engine.mjs; do
   expect_status "$route" 401
 done
 
