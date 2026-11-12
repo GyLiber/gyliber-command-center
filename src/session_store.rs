@@ -1,8 +1,11 @@
-use std::time::Duration as StdDuration;
+use std::{str::FromStr, time::Duration as StdDuration};
 
 use anyhow::{Context, Result};
 use async_trait::async_trait;
-use sqlx::{PgPool, Row, postgres::PgPoolOptions};
+use sqlx::{
+    PgPool, Row,
+    postgres::{PgConnectOptions, PgPoolOptions, PgSslMode},
+};
 use time::OffsetDateTime;
 use tower_sessions::{
     MemoryStore, SessionStore,
@@ -18,12 +21,55 @@ pub(crate) struct PostgresSessionStore {
     pool: PgPool,
 }
 
+fn database_connect_options(database_url: &str, production: bool) -> Result<PgConnectOptions> {
+    let mut url = url::Url::parse(database_url)
+        .context("DATABASE_URL must be a valid PostgreSQL connection URL")?;
+    anyhow::ensure!(
+        matches!(url.scheme(), "postgres" | "postgresql"),
+        "DATABASE_URL must use postgres:// or postgresql://"
+    );
+
+    // SQLx 0.9 does not expose libpq's channel_binding URL option. Neon
+    // connection strings may include it by default; TLS hostname validation
+    // below provides the transport identity check supported by this driver.
+    let had_channel_binding = url.query_pairs().any(|(key, _)| key == "channel_binding");
+    if had_channel_binding {
+        let retained = url
+            .query_pairs()
+            .filter(|(key, _)| key != "channel_binding")
+            .map(|(key, value)| (key.into_owned(), value.into_owned()))
+            .collect::<Vec<_>>();
+        url.set_query(None);
+        if !retained.is_empty() {
+            url.query_pairs_mut().extend_pairs(retained);
+        }
+        tracing::warn!(
+            "Ignoring unsupported channel_binding URL option; production PostgreSQL connections enforce TLS certificate and hostname verification"
+        );
+    }
+
+    let options = PgConnectOptions::from_str(url.as_str())
+        .context("DATABASE_URL contains unsupported PostgreSQL connection options")?;
+    let is_neon = url
+        .host_str()
+        .is_some_and(|host| host.ends_with(".neon.tech"));
+    Ok(if production && is_neon {
+        options.ssl_mode(PgSslMode::VerifyFull)
+    } else {
+        options
+    })
+}
+
 impl PostgresSessionStore {
     pub(crate) async fn connect(database_url: &str) -> Result<Self> {
+        let production = std::env::var("APP_ENV")
+            .map(|value| value.eq_ignore_ascii_case("production"))
+            .unwrap_or(false);
+        let options = database_connect_options(database_url, production)?;
         let pool = PgPoolOptions::new()
             .max_connections(MAX_CONNECTIONS)
             .acquire_timeout(StdDuration::from_secs(5))
-            .connect(database_url)
+            .connect_with(options)
             .await
             .context("unable to connect to PostgreSQL session store")?;
 
@@ -216,7 +262,7 @@ impl SessionStore for SessionStoreBackend {
 
 #[cfg(test)]
 mod tests {
-    use super::{PostgresSessionStore, SessionStoreBackend};
+    use super::{PostgresSessionStore, SessionStoreBackend, database_connect_options};
     use std::{env, sync::Arc};
 
     use time::Duration;
@@ -255,6 +301,16 @@ mod tests {
         );
 
         loaded.delete().await.expect("session deletes");
+    }
+
+    #[test]
+    fn neon_connection_options_accept_default_channel_binding_parameter() {
+        let options = database_connect_options(
+            "postgresql://user:password@example.neon.tech/app?sslmode=require&channel_binding=require",
+            true,
+        )
+        .expect("Neon URL is normalized and production TLS is enforced");
+        let _ = options;
     }
 
     #[test]

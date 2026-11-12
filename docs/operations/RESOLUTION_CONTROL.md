@@ -1,5 +1,7 @@
 # Resolution Control operations
 
+**Current incident update:** 2026-11-12; the Render free PostgreSQL instance is suspended after expiry and the live service fails to connect to its old DNS endpoint. The maintainer requested a dedicated Neon database migration. See [Neon recovery runbook](NEON_DATABASE_MIGRATION.md). The owner previously reported both private recovery files retained; restore both only through the protected UI after new schema initialization. No direct SQL insertion, reset, or reuse of another app's database.
+
 **Current release checkpoint:** 2026-10-13; [v0.4.0](https://github.com/GyLiber/gyliber-command-center/releases/tag/v0.4.0) published at source `36854dca1a4ab72d5175267abf7489bf684cecc9` and Render marked that source live. Owner reports signed-in filtering/16-commitment checks passed and both private recovery files retained; this is a disposable pilot, with no independent owner-export restore or persistent storage guarantee. Review each date against source notices separately. Historical notes below retain earlier development state; do not treat old "unreleased" statements as current.
 
 ## Current stopping checkpoint — 2026-10-10: 16 live commitments visible (maintainer-reported)

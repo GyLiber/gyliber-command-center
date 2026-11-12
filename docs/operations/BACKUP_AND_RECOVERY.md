@@ -1,5 +1,9 @@
 # Backup and Recovery Baseline
 
+## Command Center provider incident — 2026-11-12
+
+The former Render free PostgreSQL 18 instance `dpg-dauc350u01pc73elguf0-a` is suspended after its recorded expiry `2026-10-30T08:00:20Z`; the web service logs show its old hostname no longer resolves. The service cannot start its PostgreSQL session store and must not fall back to memory in production. The current recovery/migration procedure is documented in [Command Center PostgreSQL recovery and Neon migration](NEON_DATABASE_MIGRATION.md). Use a separate dedicated Neon free project for Command Center; do not reuse `gyliber-mobile-systems-lab`. The maintainer previously reported retaining both the workflow backup and the separate newest deletion ledger. Restore only through the authenticated recovery UI after schema initialization; never commit either export or insert the records directly with SQL. No paid database or infrastructure is authorized.
+
 ## Objective
 
 A laptop failure, hosting failure, accidental deletion, compromised account or storage-provider outage must not destroy GyLiber's irreplaceable information.

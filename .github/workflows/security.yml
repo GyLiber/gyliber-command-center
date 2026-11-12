@@ -39,6 +39,15 @@ jobs:
         uses: github/codeql-action/analyze@v4
         with:
           category: "/language:${{ matrix.language }}"
+          upload: false
+      - name: Retain CodeQL results for review
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: codeql-${{ matrix.language }}-sarif
+          path: results/*.sarif
+          retention-days: 7
+          if-no-files-found: warn
 
   secrets:
     name: Secret scan
