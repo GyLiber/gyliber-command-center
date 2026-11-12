@@ -1,13 +1,28 @@
 # GyLiber Command Center — Next Development Plan
 
+## Current incident — 2026-11-12: restore service on Neon
+
+The live Render service is failing during startup because the previous free PostgreSQL instance `dpg-dauc350u01pc73elguf0-a` is suspended after expiry (`2026-10-30T08:00:20Z`). Render application logs on 2026-11-12 show DNS resolution failure for the old database host and `unable to connect to PostgreSQL session store`. The web-service deploy record being `live` does not mean the app process is healthy.
+
+**Immediate plan:**
+1. Connect Neon and create a separate **free** Command Center database (prefer Frankfurt / `eu-central-1` if available). Never reuse `gyliber-mobile-systems-lab`.
+2. Review and merge the repository's SQLx TLS/Neon compatibility patch after exact-head CI and Security pass.
+3. Set only Render's `DATABASE_URL` secret to the new Neon direct connection URL; preserve every other secret. No credentials in GitHub.
+4. Explicitly deploy because Render auto-deploy is disabled; verify startup migrations and health.
+5. Reauthenticate and restore the owner's saved workflow backup **plus** newest separate deletion ledger through the existing protected Resolution Control UI. Verify 16 commitments and the internal-target label. No direct SQL restore or test reset.
+6. Only after owner acceptance, publish **v0.4.1** as a maintenance patch.
+
+See [Neon database migration and recovery runbook](NEON_DATABASE_MIGRATION.md). The Neon integration connection, new project, secret update, restoration and deployment are not yet complete. Keep the current release line at v0.4.x; do not start Mathematical Experiment Bench or another feature. No paid resources are authorized.
+
+
 **Document status:** Active roadmap  
 **Planning date:** 2026-09-30  
-**Last development update:** 2026-10-13
-**Current release:** v0.4.0 Resolution Control — verified GitHub tag and live Render source; disposable pilot
-**Next development line:** After v0.4.0: verify private-export recoverability without touching production, audit source notices, and plan a bounded Mathematical Experiment Bench release.
+**Last development update:** 2026-11-12
+**Current release:** v0.4.0 Resolution Control — published baseline; hosted application currently unavailable because its expired Render free PostgreSQL instance is suspended
+**Next development line:** v0.4.x maintenance patches only: restore the existing live application on a dedicated Neon PostgreSQL database, recover the existing private workspace, and improve reliability without expanding scope.
 **Product principle:** maximize useful state and action per unit of human attention.
 
-**Current packet:** v0.4.0 has been published and deployed. Documentation closure only; stop after the repository checkpoint. Do not re-import, reset or purge the 16 commitments.
+**Current packet:** Recover the existing v0.4.0 application using Neon. No new features. Do not reset, purge, or overwrite the 16-commitment workspace.
 
 ## Publication and next actions — 2026-10-13
 
