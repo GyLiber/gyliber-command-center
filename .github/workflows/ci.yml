@@ -84,6 +84,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.head_ref || github.ref }}
           persist-credentials: true
       - uses: dtolnay/rust-toolchain@stable
         with:
