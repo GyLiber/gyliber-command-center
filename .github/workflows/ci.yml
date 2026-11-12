@@ -112,7 +112,8 @@ jobs:
       - name: Advisory audit
         run: |
           cargo install cargo-audit --locked --version 0.22.2
-          cargo audit      - name: Export patched lockfile for review
+          cargo audit
+      - name: Export patched lockfile for review
         uses: actions/upload-artifact@v7
         with:
           name: patched-cargo-lockfile
