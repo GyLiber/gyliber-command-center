@@ -12,7 +12,7 @@ The live Render service is failing during startup because the previous free Post
 5. Reauthenticate and restore the owner's saved workflow backup **plus** newest separate deletion ledger through the existing protected Resolution Control UI. Verify 16 commitments and the internal-target label. No direct SQL restore or test reset.
 6. Only after owner acceptance, publish **v0.4.1** as a maintenance patch.
 
-See [Neon database migration and recovery runbook](NEON_DATABASE_MIGRATION.md). The Neon integration connection, new project, secret update, restoration and deployment are not yet complete. Keep the current release line at v0.4.x; do not start Mathematical Experiment Bench or another feature. No paid resources are authorized.
+See [Neon database migration and recovery runbook](NEON_DATABASE_MIGRATION.md). The dedicated Neon project, connection URL, Render secret update, restoration and deployment are not yet complete. Keep the current release line at v0.4.x; do not start Mathematical Experiment Bench or another feature. No paid resources are authorized.
 
 
 **Document status:** Active roadmap  
