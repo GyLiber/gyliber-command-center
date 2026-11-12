@@ -23,7 +23,7 @@ The failure is therefore a missing/unresolvable old database endpoint, not a new
 - Keep the Render web service on its current free plan. No paid database, paid compute, or paid add-on is authorized.
 - Keep the single application secret `DATABASE_URL` in Render's service environment, never in GitHub, documentation, logs, or client-visible output.
 - Use the Neon **direct** PostgreSQL connection URL for this service. Startup applies DDL migrations; the service already uses one bounded SQLx pool (maximum five connections), so a second transaction pooler is unnecessary for this single-instance service.
-- Production SQLx connections now use Rustls with platform-native CA roots and enforce `PgSslMode::VerifyFull` (TLS, trusted CA and hostname verification). Neon connection strings may include `channel_binding=require`; SQLx 0.9 does not expose that libpq URL option, so the application removes that one unsupported query parameter and logs a warning. Hostname-verified TLS remains mandatory.
+- Production SQLx connections to `.neon.tech` hosts now use Rustls with platform-native CA roots and enforce `PgSslMode::VerifyFull` (TLS, trusted CA and hostname verification). Local PostgreSQL smoke tests and non-Neon development endpoints retain their configured SSL mode. Neon connection strings may include `channel_binding=require`; SQLx 0.9 does not expose that libpq URL option, so the application removes that one unsupported query parameter and logs a warning. Hostname-verified TLS remains mandatory.
 - `render.yaml` declares `DATABASE_URL` as `sync: false`; set its actual value only in the Render Dashboard Environment page.
 
 ## Schema initialization
