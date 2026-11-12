@@ -1,0 +1,8 @@
+[advisories]
+ignore = [
+    # SQLx 0.9.0 locks its optional SQLite backend even when only PostgreSQL
+    # is enabled. That backend constrains libsqlite3-sys below the patched
+    # version. CI verifies libsqlite3-sys is absent from the active dependency
+    # graph; remove this exception when SQLx widens the version constraint.
+    "RUSTSEC-2026-0459",
+]

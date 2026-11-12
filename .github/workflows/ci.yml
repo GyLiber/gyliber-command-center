@@ -93,9 +93,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Update vulnerable transitive dependencies
         run: |
-          cargo update -p sqlx
           cargo update -p ctutils
-          cargo update -p libsqlite3-sys
           cargo update -p rustls
           cargo update -p rustls-webpki
           cargo update -p webpki-root-certs
@@ -109,6 +107,18 @@ jobs:
         run: cargo clippy --all-targets --all-features --locked -- -D warnings
       - name: Tests
         run: cargo test --locked
+      - name: Confirm optional SQLite driver is not active
+        run: |
+          if cargo tree --locked -e normal,build,dev -i libsqlite3-sys > "$RUNNER_TEMP/sqlite-tree.txt" 2>&1; then
+            cat "$RUNNER_TEMP/sqlite-tree.txt"
+            echo "::error::libsqlite3-sys is active; the advisory cannot be ignored."
+            exit 1
+          fi
+          if ! grep -Fq 'package ID specification' "$RUNNER_TEMP/sqlite-tree.txt"; then
+            cat "$RUNNER_TEMP/sqlite-tree.txt"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/sqlite-tree.txt"
       - name: Advisory audit
         run: |
           cargo install cargo-audit --locked --version 0.22.2
