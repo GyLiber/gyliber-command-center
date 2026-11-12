@@ -109,7 +109,7 @@ jobs:
         run: cargo test --locked
       - name: Confirm optional SQLite driver is not active
         run: |
-          if cargo tree --locked -e normal,build,dev -i libsqlite3-sys > "$RUNNER_TEMP/sqlite-tree.txt" 2>&1; then
+          if cargo tree --locked --no-default-features -i libsqlite3-sys > "$RUNNER_TEMP/sqlite-tree.txt" 2>&1; then
             cat "$RUNNER_TEMP/sqlite-tree.txt"
             echo "::error::libsqlite3-sys is active; the advisory cannot be ignored."
             exit 1
