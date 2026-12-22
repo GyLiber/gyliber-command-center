@@ -164,7 +164,7 @@ fn validate(envelope: &Envelope) -> Result<(), &'static str> {
         if record.target_date.as_ref().is_some_and(|value| {
             Date::parse(
                 value,
-                &time::format_description::parse_borrowed("[year]-[month]-[day]")
+                &time::format_description::parse_borrowed::<1>("[year]-[month]-[day]")
                     .expect("static date format"),
             )
             .is_err()
