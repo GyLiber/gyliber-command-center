@@ -207,7 +207,10 @@ async fn owner(
             .is_none_or(|(actual, expected)| actual != expected)
     });
     if cross_site || invalid_origin {
-        return Err(Box::new(failure(StatusCode::FORBIDDEN, "same_origin_required")));
+        return Err(Box::new(failure(
+            StatusCode::FORBIDDEN,
+            "same_origin_required",
+        )));
     }
     if write {
         let expected = session.get::<String>(CSRF).await.ok().flatten();
