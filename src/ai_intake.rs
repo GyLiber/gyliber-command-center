@@ -7,7 +7,7 @@ use axum::{
     routing::{get, post},
 };
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::json;
 use sha2::{Digest, Sha256};
 use sqlx::{PgPool, Row};
 use time::{Date, OffsetDateTime, format_description::well_known::Rfc3339};
@@ -31,9 +31,13 @@ impl Service {
         self.pool = pool;
         Ok(())
     }
-    pub(crate) fn available(&self) -> bool { self.pool.is_some() }
+    pub(crate) fn available(&self) -> bool {
+        self.pool.is_some()
+    }
     fn pool(&self) -> Result<&PgPool, Response> {
-        self.pool.as_ref().ok_or_else(|| failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable"))
+        self.pool
+            .as_ref()
+            .ok_or_else(|| failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable"))
     }
 }
 
