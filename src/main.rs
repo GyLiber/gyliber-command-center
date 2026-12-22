@@ -247,7 +247,7 @@ async fn protected_modules(State(state): State<config::AppState>, session: Sessi
 
     Json(modules::catalog_with_features(
         state.resolution.available() && member.id.is_some_and(|id| id > 0),
-        state.ai_intake.available(),
+        state.ai_intake.available() && member.id.is_some_and(|id| id > 0),
     ))
     .into_response()
 }
