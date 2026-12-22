@@ -83,6 +83,7 @@ struct Preview {
     records: Vec<Record>,
     duplicate_ids: Vec<String>,
     possible_title_matches: Vec<String>,
+    already_imported: bool,
 }
 
 fn failure(status: StatusCode, code: &'static str) -> Response {
@@ -204,12 +205,29 @@ async fn validate_file(State(state): State<AppState>, session: Session, headers:
     }
     let prior = sqlx::query("SELECT digest FROM gyliber_ai_intake_imports WHERE owner = $1 AND batch_id = $2")
         .bind(&owner).bind(&envelope.batch_id).fetch_optional(pool).await;
-    match prior {
-        Ok(Some(row)) if row.try_get::<String,_>("digest").ok().as_deref() != Some(&digest) => return failure(StatusCode::CONFLICT, "batch_id_reused_with_different_content"),
+    let already_imported = match prior {
+        Ok(Some(row)) => {
+            if row.try_get::<String,_>("digest").ok().as_deref() != Some(digest.as_str()) {
+                return failure(StatusCode::CONFLICT, "batch_id_reused_with_different_content");
+            }
+            true
+        }
+        Ok(None) => false,
         Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable"),
-        _ => {}
+    };
+    if already_imported {
+        duplicate_ids.clear();
+        possible_title_matches.clear();
     }
-    Json(Preview { batch_id: envelope.batch_id, digest, record_count: envelope.records.len(), records: envelope.records, duplicate_ids, possible_title_matches }).into_response()
+    Json(Preview {
+        batch_id: envelope.batch_id,
+        digest,
+        record_count: envelope.records.len(),
+        records: envelope.records,
+        duplicate_ids,
+        possible_title_matches,
+        already_imported,
+    }).into_response()
 }
 async fn import_file(State(state): State<AppState>, session: Session, headers: HeaderMap, input: Result<Json<Envelope>, JsonRejection>) -> Response {
     let owner = match owner(&session, &headers, &state, true).await { Ok(value) => value, Err(error) => return error };
@@ -218,12 +236,16 @@ async fn import_file(State(state): State<AppState>, session: Session, headers: H
     let digest = match digest(&envelope) { Ok(value) => value, Err(error) => return error };
     let pool = match state.ai_intake.pool() { Ok(pool) => pool, Err(error) => return error };
     let mut tx = match pool.begin().await { Ok(tx) => tx, Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable") };
+    if sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))")
+        .bind(&owner).bind(&envelope.batch_id).execute(&mut *tx).await.is_err() {
+        return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable");
+    }
     let prior = sqlx::query("SELECT digest, record_count, created_at FROM gyliber_ai_intake_imports WHERE owner = $1 AND batch_id = $2 FOR UPDATE")
         .bind(&owner).bind(&envelope.batch_id).fetch_optional(&mut *tx).await;
     match prior {
         Ok(Some(row)) => {
             let previous = row.try_get::<String,_>("digest").ok();
-            if previous.as_deref() != Some(&digest) { return failure(StatusCode::CONFLICT, "batch_id_reused_with_different_content"); }
+            if previous.as_deref() != Some(digest.as_str()) { return failure(StatusCode::CONFLICT, "batch_id_reused_with_different_content"); }
             let created: OffsetDateTime = match row.try_get("created_at") { Ok(value) => value, Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable") };
             let _ = tx.rollback().await;
             return Json(Receipt { batch_id: envelope.batch_id, digest, record_count: row.try_get::<i32,_>("record_count").unwrap_or(0).max(0) as usize, created_at: created.format(&Rfc3339).unwrap_or_default() }).into_response();
