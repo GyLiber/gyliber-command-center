@@ -597,6 +597,7 @@ mod tests {
             http: reqwest::Client::new(),
             math: Arc::new(Service::default()),
             resolution: Arc::new(crate::resolution_api::Service::default()),
+            ai_intake: Arc::new(crate::ai_intake::Service::default()),
         };
         (
             crate::build_app(
