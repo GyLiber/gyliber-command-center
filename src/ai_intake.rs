@@ -169,6 +169,7 @@ pub(crate) fn routes() -> Router<AppState> {
     Router::new()
         .route("/command/ai-intake", get(page))
         .route("/api/ai-intake", get(list))
+        .route("/api/ai-intake/imports", get(imports))
         .route("/api/ai-intake/validate", post(validate_file))
         .route("/api/ai-intake/import", post(import_file))
         .layer(DefaultBodyLimit::max(MAX_BODY))
@@ -187,6 +188,37 @@ async fn list(State(state): State<AppState>, session: Session, headers: HeaderMa
     };
     Json(json!({"csrf": token, "records": records})).into_response()
 }
+async fn imports(State(state): State<AppState>, session: Session, headers: HeaderMap) -> Response {
+    let owner = match owner(&session, &headers, &state, false).await {
+        Ok(value) => value,
+        Err(error) => return error,
+    };
+    let pool = match state.ai_intake.pool() {
+        Ok(pool) => pool,
+        Err(error) => return error,
+    };
+    let rows = match sqlx::query(
+        "SELECT batch_id, digest, record_count, created_at
+         FROM gyliber_ai_intake_imports WHERE owner = $1
+         ORDER BY created_at DESC LIMIT 100",
+    )
+    .bind(&owner)
+    .fetch_all(pool)
+    .await
+    {
+        Ok(rows) => rows,
+        Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable"),
+    };
+    let receipts = rows.into_iter().filter_map(|row| {
+        let batch_id = row.try_get::<String, _>("batch_id").ok()?;
+        let digest = row.try_get::<String, _>("digest").ok()?;
+        let record_count = row.try_get::<i32, _>("record_count").ok()?.max(0) as usize;
+        let created_at = row.try_get::<OffsetDateTime, _>("created_at").ok()?.format(&Rfc3339).ok()?;
+        Some(Receipt { batch_id, digest, record_count, created_at })
+    }).collect::<Vec<_>>();
+    Json(json!({"imports": receipts})).into_response()
+}
+
 async fn validate_file(State(state): State<AppState>, session: Session, headers: HeaderMap, input: Result<Json<Envelope>, JsonRejection>) -> Response {
     let owner = match owner(&session, &headers, &state, true).await { Ok(value) => value, Err(error) => return error };
     let Json(envelope) = match input { Ok(value) => value, Err(_) => return failure(StatusCode::BAD_REQUEST, "invalid_json") };
