@@ -113,6 +113,12 @@ $("validate").addEventListener("click", async () => {
     for (const record of preview.records) {
       panel.append(element("p", `${record.kind} · ${record.title} — ${record.summary}`));
     }
+    if (preview.already_imported) {
+      panel.append(element("p", "This exact batch was already imported. No records were added again."));
+      panel.hidden = false;
+      status("This batch already has a saved import receipt.");
+      return;
+    }
     if (preview.duplicate_ids.length) panel.append(element("p", `Conflicting record IDs: ${preview.duplicate_ids.join(", ")}`, "warning"));
     if (preview.possible_title_matches.length) panel.append(element("p", `Possible title matches: ${preview.possible_title_matches.join(", ")}. Review before importing.`, "warning"));
     const confirm = element("button", "Import reviewed records");
