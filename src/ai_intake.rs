@@ -248,8 +248,16 @@ async fn list(State(state): State<AppState>, session: Session, headers: HeaderMa
         Ok(pool) => pool,
         Err(error) => return error,
     };
-    let rows = match sqlx::query("SELECT document FROM gyliber_ai_intake_records WHERE owner = $1 ORDER BY created_at DESC LIMIT 500")
-        .bind(&owner).fetch_all(pool).await { Ok(rows) => rows, Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable") };
+    let rows = match sqlx::query(
+        "SELECT document FROM gyliber_ai_intake_records WHERE owner = $1 ORDER BY created_at DESC LIMIT 500",
+    )
+    .bind(&owner)
+    .fetch_all(pool)
+    .await
+    {
+        Ok(rows) => rows,
+        Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable"),
+    };
     let records = rows
         .into_iter()
         .filter_map(|row| row.try_get::<String, _>("document").ok())
@@ -351,8 +359,13 @@ async fn validate_file(
             Ok(None) => {}
             Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable"),
         }
-        let title = sqlx::query("SELECT 1 FROM gyliber_ai_intake_records WHERE owner = $1 AND lower(title) = lower($2) LIMIT 1")
-            .bind(&owner).bind(&record.title).fetch_optional(pool).await;
+        let title = sqlx::query(
+            "SELECT 1 FROM gyliber_ai_intake_records WHERE owner = $1 AND lower(title) = lower($2) LIMIT 1",
+        )
+        .bind(&owner)
+        .bind(&record.title)
+        .fetch_optional(pool)
+        .await;
         match title {
             Ok(Some(_)) => possible_title_matches.push(record.title.clone()),
             Ok(None) => {}
@@ -394,7 +407,12 @@ async fn validate_file(
     })
     .into_response()
 }
-async fn import_file(State(state): State<AppState>, session: Session, headers: HeaderMap, input: Result<Json<Envelope>, JsonRejection>) -> Response {
+async fn import_file(
+    State(state): State<AppState>,
+    session: Session,
+    headers: HeaderMap,
+    input: Result<Json<Envelope>, JsonRejection>,
+) -> Response {
     let owner = match owner(&session, &headers, &state, true).await {
         Ok(value) => value,
         Err(error) => return error,
@@ -426,15 +444,34 @@ async fn import_file(State(state): State<AppState>, session: Session, headers: H
     {
         return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable");
     }
-    let prior = sqlx::query("SELECT digest, record_count, created_at FROM gyliber_ai_intake_imports WHERE owner = $1 AND batch_id = $2 FOR UPDATE")
-        .bind(&owner).bind(&envelope.batch_id).fetch_optional(&mut *tx).await;
+    let prior = sqlx::query(
+        "SELECT digest, record_count, created_at FROM gyliber_ai_intake_imports WHERE owner = $1 AND batch_id = $2 FOR UPDATE",
+    )
+    .bind(&owner)
+    .bind(&envelope.batch_id)
+    .fetch_optional(&mut *tx)
+    .await;
     match prior {
         Ok(Some(row)) => {
-            let previous = row.try_get::<String,_>("digest").ok();
-            if previous.as_deref() != Some(digest.as_str()) { return failure(StatusCode::CONFLICT, "batch_id_reused_with_different_content"); }
-            let created: OffsetDateTime = match row.try_get("created_at") { Ok(value) => value, Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable") };
+            let previous = row.try_get::<String, _>("digest").ok();
+            if previous.as_deref() != Some(digest.as_str()) {
+                return failure(
+                    StatusCode::CONFLICT,
+                    "batch_id_reused_with_different_content",
+                );
+            }
+            let created: OffsetDateTime = match row.try_get("created_at") {
+                Ok(value) => value,
+                Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable"),
+            };
             let _ = tx.rollback().await;
-            return Json(Receipt { batch_id: envelope.batch_id, digest, record_count: row.try_get::<i32,_>("record_count").unwrap_or(0).max(0) as usize, created_at: created.format(&Rfc3339).unwrap_or_default() }).into_response();
+            return Json(Receipt {
+                batch_id: envelope.batch_id,
+                digest,
+                record_count: row.try_get::<i32, _>("record_count").unwrap_or(0).max(0) as usize,
+                created_at: created.format(&Rfc3339).unwrap_or_default(),
+            })
+            .into_response();
         }
         Ok(None) => {}
         Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable"),
@@ -457,16 +494,31 @@ async fn import_file(State(state): State<AppState>, session: Session, headers: H
             Ok(value) => value,
             Err(_) => return failure(StatusCode::BAD_REQUEST, "invalid_record"),
         };
-        let result = sqlx::query("INSERT INTO gyliber_ai_intake_records (owner, record_id, batch_id, document, title) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (owner, record_id) DO NOTHING")
-            .bind(&owner).bind(&record.id).bind(&envelope.batch_id).bind(document).bind(&record.title).execute(&mut *tx).await;
+        let result = sqlx::query(
+            "INSERT INTO gyliber_ai_intake_records (owner, record_id, batch_id, document, title) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (owner, record_id) DO NOTHING",
+        )
+        .bind(&owner)
+        .bind(&record.id)
+        .bind(&envelope.batch_id)
+        .bind(document)
+        .bind(&record.title)
+        .execute(&mut *tx)
+        .await;
         match result {
             Ok(result) if result.rows_affected() == 1 => {}
             Ok(_) => return failure(StatusCode::CONFLICT, "duplicate_record_id"),
             Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable"),
         }
     }
-    let result = sqlx::query("INSERT INTO gyliber_ai_intake_imports (owner, batch_id, digest, record_count) VALUES ($1,$2,$3,$4)")
-        .bind(&owner).bind(&envelope.batch_id).bind(&digest).bind(envelope.records.len() as i32).execute(&mut *tx).await;
+    let result = sqlx::query(
+        "INSERT INTO gyliber_ai_intake_imports (owner, batch_id, digest, record_count) VALUES ($1,$2,$3,$4)",
+    )
+    .bind(&owner)
+    .bind(&envelope.batch_id)
+    .bind(&digest)
+    .bind(envelope.records.len() as i32)
+    .execute(&mut *tx)
+    .await;
     if result.is_err() {
         return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable");
     }
