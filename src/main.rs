@@ -409,6 +409,20 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn ai_intake_api_rejects_anonymous_requests() {
+        let response = test_app()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/ai-intake")
+                    .body(Body::empty())
+                    .expect("request builds"),
+            )
+            .await
+            .expect("response is produced");
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
     async fn github_login_starts_oauth_flow() {
         let response = test_app()
             .oneshot(
