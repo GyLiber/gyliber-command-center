@@ -20,6 +20,7 @@ use tower_http::{
 use tower_sessions::{Expiry, Session, SessionManagerLayer, cookie::Key};
 use tracing::info;
 
+mod ai_intake;
 mod audit;
 mod auth;
 mod config;
@@ -61,6 +62,10 @@ async fn main() -> Result<()> {
         .initialize(session_store.pool())
         .await?;
     std::sync::Arc::get_mut(&mut state.resolution)
+        .expect("application state has not been shared")
+        .initialize(session_store.pool())
+        .await?;
+    std::sync::Arc::get_mut(&mut state.ai_intake)
         .expect("application state has not been shared")
         .initialize(session_store.pool())
         .await?;
@@ -122,6 +127,7 @@ fn build_app(
         .layer(RequestBodyLimitLayer::new(64 * 1024))
         .merge(math_playground::routes())
         .merge(resolution_api::routes())
+        .merge(ai_intake::routes())
         .layer(SetRequestIdLayer::new(
             header::HeaderName::from_static("x-request-id"),
             MakeRequestUuid,
@@ -241,6 +247,7 @@ async fn protected_modules(State(state): State<config::AppState>, session: Sessi
 
     Json(modules::catalog_with_resolution(
         state.resolution.available() && member.id.is_some_and(|id| id > 0),
+        state.ai_intake.available(),
     ))
     .into_response()
 }
@@ -390,6 +397,7 @@ mod tests {
             http: Client::new(),
             math: std::sync::Arc::new(crate::math_playground::Service::default()),
             resolution: std::sync::Arc::new(crate::resolution_api::Service::default()),
+            ai_intake: std::sync::Arc::new(crate::ai_intake::Service::default()),
         };
 
         build_app(
