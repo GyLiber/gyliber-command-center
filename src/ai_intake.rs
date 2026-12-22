@@ -16,6 +16,7 @@ use tower_sessions::Session;
 const CSRF: &str = "ai_intake_csrf";
 const MAX_BODY: usize = 256 * 1024;
 const MAX_RECORDS: usize = 100;
+const MAX_OWNER_RECORDS: i64 = 500;
 
 #[derive(Default)]
 pub(crate) struct Service {
@@ -284,6 +285,18 @@ async fn import_file(State(state): State<AppState>, session: Session, headers: H
         }
         Ok(None) => {}
         Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable"),
+    }
+    let current_count = match sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM gyliber_ai_intake_records WHERE owner = $1",
+    )
+    .bind(&owner)
+    .fetch_one(&mut *tx)
+    .await {
+        Ok(count) => count,
+        Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable"),
+    };
+    if current_count + envelope.records.len() as i64 > MAX_OWNER_RECORDS {
+        return failure(StatusCode::CONFLICT, "owner_record_capacity_reached");
     }
     for record in &envelope.records {
         let document = match serde_json::to_string(record) { Ok(value) => value, Err(_) => return failure(StatusCode::BAD_REQUEST, "invalid_record") };
