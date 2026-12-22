@@ -1,3 +1,20 @@
+# Current next action — resource inventory organisation (2026-12-22)
+
+The 22 resource records imported through AI Intake are the starting inventory. The next step is a **review-only organisation pass**:
+
+1. Review the existing records.
+2. Group them into a small number of practical categories.
+3. Mark each record's status only where the existing information supports it (for example: available, in progress, pending, or access-limited).
+4. Leave uncertain details unchanged and identify them for later clarification.
+
+Do not change the database, add features, or redesign the Command Center during this pass. Decide whether any application changes are actually needed only after reviewing the records.
+
+Creating accounts on opportunity platforms is a separate activity. Profile completion and standardising profile information are deferred to a later pass.
+
+**Stop point:** record this plan and resume with the inventory review when Gyile is ready.
+
+---
+
 # GyLiber Command Center — Next Development Plan
 
 ## Current incident — 2026-11-12: restore service on Neon
