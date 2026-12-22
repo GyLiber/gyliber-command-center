@@ -269,8 +269,8 @@ async fn import_file(State(state): State<AppState>, session: Session, headers: H
     let digest = match digest(&envelope) { Ok(value) => value, Err(error) => return error };
     let pool = match state.ai_intake.pool() { Ok(pool) => pool, Err(error) => return error };
     let mut tx = match pool.begin().await { Ok(tx) => tx, Err(_) => return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable") };
-    if sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))")
-        .bind(&owner).bind(&envelope.batch_id).execute(&mut *tx).await.is_err() {
+    if sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1), 0)")
+        .bind(&owner).execute(&mut *tx).await.is_err() {
         return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable");
     }
     let prior = sqlx::query("SELECT digest, record_count, created_at FROM gyliber_ai_intake_imports WHERE owner = $1 AND batch_id = $2 FOR UPDATE")
