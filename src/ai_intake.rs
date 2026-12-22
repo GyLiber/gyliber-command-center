@@ -92,7 +92,8 @@ fn failure(status: StatusCode, code: &'static str) -> Response {
 }
 fn valid_uuid(value: &str) -> bool {
     let bytes = value.as_bytes();
-    bytes.len() == 36
+    value == value.to_ascii_lowercase()
+        && bytes.len() == 36
         && [8, 13, 18, 23].iter().all(|index| bytes[*index] == b'-')
         && bytes.iter().enumerate().all(|(index, byte)| {
             [8, 13, 18, 23].contains(&index) || byte.is_ascii_hexdigit()
