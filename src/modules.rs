@@ -120,7 +120,7 @@ pub fn catalog_with_features(
             name: "AI Intake",
             ui_path: Some("/command/ai-intake"),
             status: ModuleStatus::Active,
-            classification: DataClassification::Internal,
+            classification: DataClassification::Confidential,
             live: true,
         });
     }
