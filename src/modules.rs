@@ -109,7 +109,10 @@ pub fn catalog_with_resolution(available: bool) -> Vec<ModuleDescriptor> {
     catalog_with_features(available, false)
 }
 
-pub fn catalog_with_features(resolution_available: bool, ai_intake_available: bool) -> Vec<ModuleDescriptor> {
+pub fn catalog_with_features(
+    resolution_available: bool,
+    ai_intake_available: bool,
+) -> Vec<ModuleDescriptor> {
     let mut modules = catalog().to_vec();
     if ai_intake_available {
         modules.push(ModuleDescriptor {
