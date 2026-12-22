@@ -184,7 +184,7 @@ async fn owner(
     headers: &HeaderMap,
     state: &AppState,
     write: bool,
- ) -> Result<String, Box<Response>> {
+) -> Result<String, Box<Response>> {
     let member = auth::require_api_member(session)
         .await
         .map_err(|_| Box::new(failure(StatusCode::UNAUTHORIZED, "authentication_required")))?;
@@ -241,9 +241,8 @@ async fn list(State(state): State<AppState>, session: Session, headers: HeaderMa
         Ok(value) => value,
         Err(error) => return *error,
     };
-    let pool = match state.ai_intake.pool() {
-        Ok(pool) => pool,
-        Err(error) => return error,
+    let Some(pool) = state.ai_intake.pool() else {
+        return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable");
     };
     let rows = match sqlx::query(
         "SELECT document FROM gyliber_ai_intake_records WHERE owner = $1 ORDER BY created_at DESC LIMIT 500",
@@ -276,11 +275,10 @@ async fn list(State(state): State<AppState>, session: Session, headers: HeaderMa
 async fn imports(State(state): State<AppState>, session: Session, headers: HeaderMap) -> Response {
     let owner = match owner(&session, &headers, &state, false).await {
         Ok(value) => value,
-        Err(error) => return error,
+        Err(error) => return *error,
     };
-    let pool = match state.ai_intake.pool() {
-        Ok(pool) => pool,
-        Err(error) => return error,
+    let Some(pool) = state.ai_intake.pool() else {
+        return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable");
     };
     let rows = match sqlx::query(
         "SELECT batch_id, digest, record_count, created_at
@@ -324,7 +322,7 @@ async fn validate_file(
 ) -> Response {
     let owner = match owner(&session, &headers, &state, true).await {
         Ok(value) => value,
-        Err(error) => return error,
+        Err(error) => return *error,
     };
     let Json(envelope) = match input {
         Ok(value) => value,
@@ -337,9 +335,8 @@ async fn validate_file(
         Ok(value) => value,
         Err(_) => return failure(StatusCode::BAD_REQUEST, "invalid_json"),
     };
-    let pool = match state.ai_intake.pool() {
-        Ok(pool) => pool,
-        Err(error) => return error,
+    let Some(pool) = state.ai_intake.pool() else {
+        return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable");
     };
     let mut duplicate_ids = Vec::new();
     let mut possible_title_matches = Vec::new();
@@ -412,7 +409,7 @@ async fn import_file(
 ) -> Response {
     let owner = match owner(&session, &headers, &state, true).await {
         Ok(value) => value,
-        Err(error) => return error,
+        Err(error) => return *error,
     };
     let Json(envelope) = match input {
         Ok(value) => value,
@@ -423,11 +420,10 @@ async fn import_file(
     }
     let digest = match digest(&envelope) {
         Ok(value) => value,
-        Err(error) => return error,
+        Err(error) => return *error,
     };
-    let pool = match state.ai_intake.pool() {
-        Ok(pool) => pool,
-        Err(error) => return error,
+    let Some(pool) = state.ai_intake.pool() else {
+        return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable");
     };
     let mut tx = match pool.begin().await {
         Ok(tx) => tx,
