@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Intake · GyLiber</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/ai-intake.css">
+<script src="/static/ai-intake.js" defer></script>
+</head>
+<body>
+<main class="shell ai-intake">
+<header class="topbar"><div><span class="eyebrow">GYLIBER / CONTROLLED IMPORT</span><h1>AI Intake</h1></div><a class="secondary-btn" href="/command">Command Center</a></header>
+<p class="muted">Import only information explicitly agreed with Luna. Nothing is saved until you review the preview and confirm the import.</p>
+<section class="panel ai-warning">
+<strong>Do not upload credentials or sensitive records.</strong>
+<p>Do not include passwords, API keys, recovery codes, banking credentials, health information, personnel/customer records, or Restricted/Critical company data.</p>
+</section>
+<section class="panel ai-form">
+<h2>Import a JSON proposal</h2>
+<label for="proposal">JSON file</label><input id="proposal" type="file" accept="application/json,.json">
+<button id="validate" type="button" disabled>Validate file</button>
+<p id="status" role="status" aria-live="polite">Loading your private board…</p>
+<div id="preview" hidden></div>
+</section>
+<section>
+<div class="section-heading"><h2>Saved records</h2><span id="count" class="muted">Loading…</span></div>
+<div class="ai-filters">
+<label for="search">Search</label><input id="search" type="search" placeholder="Title or summary">
+<label for="kind">Kind</label><select id="kind"><option value="">All kinds</option><option>task</option><option>resource</option><option>opportunity</option><option>note</option></select>
+<label for="state">Status</label><select id="state"><option value="">All statuses</option><option>open</option><option>in_progress</option><option>blocked</option><option>done</option></select>
+</div>
+<div id="board" class="ai-board"><p class="muted">Loading records…</p></div>
+</section>
+<dialog id="detail" class="ai-detail"><form method="dialog"><button class="ghost close" aria-label="Close">Close</button></form><div id="detail-content"></div></dialog>
+</main>
+</body>
+</html>

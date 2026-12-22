@@ -105,9 +105,22 @@ pub fn catalog() -> &'static [ModuleDescriptor] {
     ]
 }
 
-pub fn catalog_with_resolution(available: bool) -> Vec<ModuleDescriptor> {
+pub fn catalog_with_features(
+    resolution_available: bool,
+    ai_intake_available: bool,
+) -> Vec<ModuleDescriptor> {
     let mut modules = catalog().to_vec();
-    if available {
+    if ai_intake_available {
+        modules.push(ModuleDescriptor {
+            id: "ai-intake",
+            name: "AI Intake",
+            ui_path: Some("/command/ai-intake"),
+            status: ModuleStatus::Active,
+            classification: DataClassification::Confidential,
+            live: true,
+        });
+    }
+    if resolution_available {
         let module = modules
             .iter_mut()
             .find(|m| m.id == "resolution-control")
@@ -135,7 +148,7 @@ mod tests {
     #[test]
     fn resolution_preview_is_confidential_and_reserved_until_available() {
         for enabled in [false, true] {
-            let modules = super::catalog_with_resolution(enabled);
+            let modules = super::catalog_with_features(enabled, false);
             let module = modules
                 .iter()
                 .find(|m| m.id == "resolution-control")

@@ -20,6 +20,7 @@ use tower_http::{
 use tower_sessions::{Expiry, Session, SessionManagerLayer, cookie::Key};
 use tracing::info;
 
+mod ai_intake;
 mod audit;
 mod auth;
 mod config;
@@ -61,6 +62,10 @@ async fn main() -> Result<()> {
         .initialize(session_store.pool())
         .await?;
     std::sync::Arc::get_mut(&mut state.resolution)
+        .expect("application state has not been shared")
+        .initialize(session_store.pool())
+        .await?;
+    std::sync::Arc::get_mut(&mut state.ai_intake)
         .expect("application state has not been shared")
         .initialize(session_store.pool())
         .await?;
@@ -122,6 +127,7 @@ fn build_app(
         .layer(RequestBodyLimitLayer::new(64 * 1024))
         .merge(math_playground::routes())
         .merge(resolution_api::routes())
+        .merge(ai_intake::routes())
         .layer(SetRequestIdLayer::new(
             header::HeaderName::from_static("x-request-id"),
             MakeRequestUuid,
@@ -239,8 +245,9 @@ async fn protected_modules(State(state): State<config::AppState>, session: Sessi
         Err(failure) => return failure.into_response(),
     };
 
-    Json(modules::catalog_with_resolution(
+    Json(modules::catalog_with_features(
         state.resolution.available() && member.id.is_some_and(|id| id > 0),
+        state.ai_intake.available() && member.id.is_some_and(|id| id > 0),
     ))
     .into_response()
 }
@@ -390,6 +397,7 @@ mod tests {
             http: Client::new(),
             math: std::sync::Arc::new(crate::math_playground::Service::default()),
             resolution: std::sync::Arc::new(crate::resolution_api::Service::default()),
+            ai_intake: std::sync::Arc::new(crate::ai_intake::Service::default()),
         };
 
         build_app(
@@ -398,6 +406,20 @@ mod tests {
             false,
             session_store::SessionStoreBackend::Memory(tower_sessions::MemoryStore::default()),
         )
+    }
+
+    #[tokio::test]
+    async fn ai_intake_api_rejects_anonymous_requests() {
+        let response = test_app()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/ai-intake")
+                    .body(Body::empty())
+                    .expect("request builds"),
+            )
+            .await
+            .expect("response is produced");
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     }
 
     #[tokio::test]
@@ -428,6 +450,7 @@ mod tests {
             http: Client::new(),
             math: std::sync::Arc::new(crate::math_playground::Service::default()),
             resolution: std::sync::Arc::new(crate::resolution_api::Service::default()),
+            ai_intake: std::sync::Arc::new(crate::ai_intake::Service::default()),
         };
 
         build_app(
