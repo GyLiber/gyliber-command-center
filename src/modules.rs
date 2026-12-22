@@ -106,8 +106,22 @@ pub fn catalog() -> &'static [ModuleDescriptor] {
 }
 
 pub fn catalog_with_resolution(available: bool) -> Vec<ModuleDescriptor> {
+    catalog_with_features(available, false)
+}
+
+pub fn catalog_with_features(resolution_available: bool, ai_intake_available: bool) -> Vec<ModuleDescriptor> {
     let mut modules = catalog().to_vec();
-    if available {
+    if ai_intake_available {
+        modules.push(ModuleDescriptor {
+            id: "ai-intake",
+            name: "AI Intake",
+            ui_path: Some("/command/ai-intake"),
+            status: ModuleStatus::Active,
+            classification: DataClassification::Internal,
+            live: true,
+        });
+    }
+    if resolution_available {
         let module = modules
             .iter_mut()
             .find(|m| m.id == "resolution-control")
