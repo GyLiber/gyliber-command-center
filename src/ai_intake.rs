@@ -31,6 +31,7 @@ impl Service {
         self.pool = pool;
         Ok(())
     }
+    pub(crate) fn available(&self) -> bool { self.pool.is_some() }
     fn pool(&self) -> Result<&PgPool, Response> {
         self.pool.as_ref().ok_or_else(|| failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable"))
     }
