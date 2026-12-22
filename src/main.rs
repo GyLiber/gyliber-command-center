@@ -245,7 +245,7 @@ async fn protected_modules(State(state): State<config::AppState>, session: Sessi
         Err(failure) => return failure.into_response(),
     };
 
-    Json(modules::catalog_with_resolution(
+    Json(modules::catalog_with_features(
         state.resolution.available() && member.id.is_some_and(|id| id > 0),
         state.ai_intake.available(),
     ))
