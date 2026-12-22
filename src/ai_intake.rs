@@ -35,10 +35,8 @@ impl Service {
     pub(crate) fn available(&self) -> bool {
         self.pool.is_some()
     }
-    fn pool(&self) -> Result<&PgPool, Response> {
-        self.pool
-            .as_ref()
-            .ok_or_else(|| failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable"))
+    fn pool(&self) -> Option<&PgPool> {
+        self.pool.as_ref()
     }
 }
 
@@ -166,7 +164,7 @@ fn validate(envelope: &Envelope) -> Result<(), &'static str> {
         if record.target_date.as_ref().is_some_and(|value| {
             Date::parse(
                 value,
-                &time::format_description::parse("[year]-[month]-[day]")
+                &time::format_description::parse_borrowed("[year]-[month]-[day]")
                     .expect("static date format"),
             )
             .is_err()
@@ -176,9 +174,8 @@ fn validate(envelope: &Envelope) -> Result<(), &'static str> {
     }
     Ok(())
 }
-fn digest(envelope: &Envelope) -> Result<String, Response> {
-    let bytes = serde_json::to_vec(envelope)
-        .map_err(|_| failure(StatusCode::BAD_REQUEST, "invalid_json"))?;
+fn digest(envelope: &Envelope) -> Result<String, serde_json::Error> {
+    let bytes = serde_json::to_vec(envelope)?;
     Ok(format!("{:x}", Sha256::digest(bytes)))
 }
 
@@ -187,14 +184,14 @@ async fn owner(
     headers: &HeaderMap,
     state: &AppState,
     write: bool,
-) -> Result<String, Response> {
+ ) -> Result<String, Box<Response>> {
     let member = auth::require_api_member(session)
         .await
-        .map_err(|_| failure(StatusCode::UNAUTHORIZED, "authentication_required"))?;
+        .map_err(|_| Box::new(failure(StatusCode::UNAUTHORIZED, "authentication_required")))?;
     let id = member
         .id
         .filter(|id| *id > 0)
-        .ok_or_else(|| failure(StatusCode::UNAUTHORIZED, "member_id_unavailable"))?;
+        .ok_or_else(|| Box::new(failure(StatusCode::UNAUTHORIZED, "member_id_unavailable")))?;
     let cross_site = headers
         .get("sec-fetch-site")
         .is_some_and(|value| value != "same-origin" && value != "none");
@@ -210,7 +207,7 @@ async fn owner(
             .is_none_or(|(actual, expected)| actual != expected)
     });
     if cross_site || invalid_origin {
-        return Err(failure(StatusCode::FORBIDDEN, "same_origin_required"));
+        return Err(Box::new(failure(StatusCode::FORBIDDEN, "same_origin_required")));
     }
     if write {
         let expected = session.get::<String>(CSRF).await.ok().flatten();
@@ -218,7 +215,7 @@ async fn owner(
             .get("x-ai-intake-csrf")
             .and_then(|value| value.to_str().ok());
         if expected.as_deref().zip(actual).is_none_or(|(a, b)| a != b) {
-            return Err(failure(StatusCode::FORBIDDEN, "csrf_required"));
+            return Err(Box::new(failure(StatusCode::FORBIDDEN, "csrf_required")));
         }
     }
     Ok(format!("github-{id}"))
@@ -242,7 +239,7 @@ pub(crate) fn routes() -> Router<AppState> {
 async fn list(State(state): State<AppState>, session: Session, headers: HeaderMap) -> Response {
     let owner = match owner(&session, &headers, &state, false).await {
         Ok(value) => value,
-        Err(error) => return error,
+        Err(error) => return *error,
     };
     let pool = match state.ai_intake.pool() {
         Ok(pool) => pool,
@@ -338,7 +335,7 @@ async fn validate_file(
     }
     let digest = match digest(&envelope) {
         Ok(value) => value,
-        Err(error) => return error,
+        Err(_) => return failure(StatusCode::BAD_REQUEST, "invalid_json"),
     };
     let pool = match state.ai_intake.pool() {
         Ok(pool) => pool,
