@@ -105,10 +105,6 @@ pub fn catalog() -> &'static [ModuleDescriptor] {
     ]
 }
 
-pub fn catalog_with_resolution(available: bool) -> Vec<ModuleDescriptor> {
-    catalog_with_features(available, false)
-}
-
 pub fn catalog_with_features(
     resolution_available: bool,
     ai_intake_available: bool,
@@ -152,7 +148,7 @@ mod tests {
     #[test]
     fn resolution_preview_is_confidential_and_reserved_until_available() {
         for enabled in [false, true] {
-            let modules = super::catalog_with_resolution(enabled);
+            let modules = super::catalog_with_features(enabled, false);
             let module = modules
                 .iter()
                 .find(|m| m.id == "resolution-control")
