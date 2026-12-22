@@ -398,6 +398,7 @@ mod tests {
             math: std::sync::Arc::new(crate::math_playground::Service::default()),
             resolution: std::sync::Arc::new(crate::resolution_api::Service::default()),
             ai_intake: std::sync::Arc::new(crate::ai_intake::Service::default()),
+            ai_intake: std::sync::Arc::new(crate::ai_intake::Service::default()),
         };
 
         build_app(
