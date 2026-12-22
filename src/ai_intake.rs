@@ -420,7 +420,7 @@ async fn import_file(
     }
     let digest = match digest(&envelope) {
         Ok(value) => value,
-        Err(error) => return *error,
+        Err(_) => return failure(StatusCode::BAD_REQUEST, "invalid_json"),
     };
     let Some(pool) = state.ai_intake.pool() else {
         return failure(StatusCode::SERVICE_UNAVAILABLE, "storage_unavailable");
