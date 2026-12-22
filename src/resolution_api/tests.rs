@@ -485,6 +485,7 @@ async fn app(
         http: reqwest::Client::new(),
         math: Arc::new(crate::math_playground::Service::default()),
         resolution: Arc::new(Service { enabled, pool }),
+        ai_intake: Arc::new(crate::ai_intake::Service::default()),
     };
     (
         crate::build_app(
